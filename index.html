@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="每日一句" />
+  <meta name="theme-color" content="#1a1a2e" />
+  <title>每日一句</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@300;400;600&family=Noto+Sans+TC:wght@300;400&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg: #0f0f1a;
+      --surface: #1a1a2e;
+      --card: #16213e;
+      --accent-pos: #f4c542;
+      --accent-neg: #9b59b6;
+      --text-main: #f0ece2;
+      --text-sub: #a09880;
+      --border: rgba(240,236,226,0.08);
+      --radius: 20px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text-main);
+      font-family: 'Noto Sans TC', sans-serif;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+      overflow-x: hidden;
+    }
+
+    /* ── Background mesh ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 60% 50% at 20% 10%, rgba(155,89,182,0.18) 0%, transparent 60%),
+        radial-gradient(ellipse 50% 40% at 80% 90%, rgba(244,197,66,0.12) 0%, transparent 55%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .wrapper {
+      position: relative;
+      z-index: 1;
+      max-width: 480px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 28px 20px 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* ── Header ── */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .app-title {
+      font-family: 'Noto Serif TC', serif;
+      font-size: 1.15rem;
+      font-weight: 600;
+      letter-spacing: 0.15em;
+      color: var(--text-sub);
+    }
+
+    .date-chip {
+      font-size: 0.72rem;
+      color: var(--text-sub);
+      background: var(--border);
+      border: 1px solid var(--border);
+      padding: 4px 12px;
+      border-radius: 99px;
+      letter-spacing: 0.05em;
+    }
+
+    /* ── Today Card ── */
+    .today-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 32px 28px 28px;
+      position: relative;
+      overflow: hidden;
+      min-height: 220px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+      transition: transform 0.2s;
+    }
+
+    .today-card::before {
+      content: '❝';
+      position: absolute;
+      top: 16px;
+      left: 22px;
+      font-size: 3.5rem;
+      line-height: 1;
+      opacity: 0.07;
+      font-family: Georgia, serif;
+      color: var(--text-main);
+    }
+
+    .today-label {
+      font-size: 0.68rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--text-sub);
+      font-weight: 300;
+    }
+
+    .quote-text {
+      font-family: 'Noto Serif TC', serif;
+      font-size: 1.35rem;
+      font-weight: 400;
+      line-height: 1.8;
+      color: var(--text-main);
+      flex: 1;
+      padding-top: 8px;
+      word-break: break-all;
+      animation: fadeUp 0.5s ease;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .quote-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .vibe-tag {
+      font-size: 0.65rem;
+      letter-spacing: 0.12em;
+      padding: 3px 10px;
+      border-radius: 99px;
+      font-weight: 400;
+    }
+    .vibe-pos { background: rgba(244,197,66,0.12); color: var(--accent-pos); border: 1px solid rgba(244,197,66,0.25); }
+    .vibe-neg { background: rgba(155,89,182,0.12); color: var(--accent-neg); border: 1px solid rgba(155,89,182,0.25); }
+    .vibe-custom { background: rgba(240,236,226,0.07); color: var(--text-sub); border: 1px solid var(--border); }
+
+    /* ── Buttons ── */
+    .btn-row {
+      display: flex;
+      gap: 12px;
+    }
+
+    .btn {
+      flex: 1;
+      border: none;
+      border-radius: 14px;
+      padding: 15px 10px;
+      font-family: 'Noto Sans TC', sans-serif;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.12s;
+      letter-spacing: 0.05em;
+    }
+    .btn:active { transform: scale(0.96); opacity: 0.8; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #f4c542 0%, #e8a800 100%);
+      color: #1a1400;
+      font-weight: 600;
+    }
+
+    .btn-ghost {
+      background: var(--card);
+      color: var(--text-sub);
+      border: 1px solid var(--border);
+    }
+
+    /* ── Section ── */
+    .section-title {
+      font-size: 0.7rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--text-sub);
+      margin-bottom: 12px;
+    }
+
+    /* ── Add Form ── */
+    .add-section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+
+    .add-section .section-title { margin-bottom: 14px; }
+
+    .input-area {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: var(--text-main);
+      font-family: 'Noto Serif TC', serif;
+      font-size: 1rem;
+      line-height: 1.7;
+      padding: 14px 16px;
+      resize: none;
+      outline: none;
+      transition: border-color 0.2s;
+      min-height: 90px;
+    }
+    .input-area::placeholder { color: var(--text-sub); opacity: 0.5; }
+    .input-area:focus { border-color: rgba(244,197,66,0.4); }
+
+    .add-btn {
+      margin-top: 12px;
+      width: 100%;
+      background: var(--surface);
+      border: 1px dashed rgba(244,197,66,0.3);
+      border-radius: 12px;
+      color: var(--accent-pos);
+      font-family: 'Noto Sans TC', sans-serif;
+      font-size: 0.88rem;
+      padding: 12px;
+      cursor: pointer;
+      letter-spacing: 0.1em;
+      transition: background 0.2s, transform 0.12s;
+    }
+    .add-btn:active { transform: scale(0.97); }
+    .add-btn:hover { background: rgba(244,197,66,0.06); }
+
+    /* ── Quote List ── */
+    .list-section { }
+
+    .quote-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .quote-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 16px 14px;
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      animation: fadeUp 0.35s ease;
+    }
+
+    .quote-item-text {
+      flex: 1;
+      font-family: 'Noto Serif TC', serif;
+      font-size: 0.95rem;
+      line-height: 1.75;
+      color: var(--text-main);
+      word-break: break-all;
+    }
+
+    .delete-btn {
+      flex-shrink: 0;
+      background: none;
+      border: none;
+      color: var(--text-sub);
+      font-size: 1.1rem;
+      cursor: pointer;
+      padding: 2px 4px;
+      border-radius: 6px;
+      transition: color 0.15s, background 0.15s;
+      line-height: 1;
+    }
+    .delete-btn:hover { color: #e74c3c; background: rgba(231,76,60,0.08); }
+
+    .item-vibe {
+      font-size: 0.6rem;
+      letter-spacing: 0.1em;
+      margin-top: 6px;
+      display: block;
+    }
+
+    .empty-state {
+      text-align: center;
+      color: var(--text-sub);
+      font-size: 0.85rem;
+      padding: 30px 0;
+      opacity: 0.6;
+    }
+
+    /* ── Divider ── */
+    .divider {
+      height: 1px;
+      background: var(--border);
+      border-radius: 1px;
+    }
+
+    /* ── Toast ── */
+    .toast {
+      position: fixed;
+      bottom: calc(env(safe-area-inset-bottom) + 24px);
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--text-main);
+      color: var(--bg);
+      font-size: 0.82rem;
+      padding: 10px 22px;
+      border-radius: 99px;
+      font-family: 'Noto Sans TC', sans-serif;
+      letter-spacing: 0.05em;
+      z-index: 999;
+      opacity: 0;
+      transition: opacity 0.25s, transform 0.25s;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* ── Tabs (for list) ── */
+    .tab-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .tab {
+      font-size: 0.72rem;
+      padding: 5px 14px;
+      border-radius: 99px;
+      border: 1px solid var(--border);
+      background: none;
+      color: var(--text-sub);
+      cursor: pointer;
+      letter-spacing: 0.08em;
+      transition: all 0.15s;
+      font-family: 'Noto Sans TC', sans-serif;
+    }
+    .tab.active {
+      background: var(--text-main);
+      color: var(--bg);
+      border-color: var(--text-main);
+    }
+  </style>
+</head>
+<body>
+<div class="wrapper">
+
+  <!-- Header -->
+  <header>
+    <span class="app-title">每日一句</span>
+    <span class="date-chip" id="dateChip"></span>
+  </header>
+
+  <!-- Today's Quote Card -->
+  <div class="today-card" id="todayCard">
+    <span class="today-label">今日語錄</span>
+    <p class="quote-text" id="todayText"></p>
+    <div class="quote-meta">
+      <span class="vibe-tag" id="todayVibe"></span>
+    </div>
+  </div>
+
+  <!-- Buttons -->
+  <div class="btn-row">
+    <button class="btn btn-primary" onclick="drawRandom()">再抽一句</button>
+    <button class="btn btn-ghost" onclick="resetToday()">回今日語錄</button>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- Add Quote -->
+  <div class="add-section">
+    <p class="section-title">✦ 新增語錄</p>
+    <textarea class="input-area" id="newQuoteInput" placeholder="輸入你的語錄…" rows="3"></textarea>
+    <button class="add-btn" onclick="addQuote()">＋ 加入我的語錄庫</button>
+  </div>
+
+  <!-- Quote List -->
+  <div class="list-section">
+    <p class="section-title">語錄庫</p>
+    <div class="tab-row">
+      <button class="tab active" onclick="setTab('all', this)">全部</button>
+      <button class="tab" onclick="setTab('pos', this)">正能量</button>
+      <button class="tab" onclick="setTab('neg', this)">負能量</button>
+      <button class="tab" onclick="setTab('custom', this)">我的</button>
+    </div>
+    <div class="quote-list" id="quoteList"></div>
+  </div>
+
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── Built-in Quotes ──────────────────────────────────────────────
+const BUILTIN = [
+  { text: '每天早晨醒來，都是一次全新的開始。', vibe: 'pos' },
+  { text: '你比自己想像的更強大。', vibe: 'pos' },
+  { text: '困難是偽裝成機會的禮物。', vibe: 'pos' },
+  { text: '進步不需要完美，只需要每天一小步。', vibe: 'pos' },
+  { text: '相信過程，結果自然到來。', vibe: 'pos' },
+  { text: '只要還在呼吸，就有理由繼續走。', vibe: 'pos' },
+  { text: '疲憊是努力的證明，不是失敗的訊號。', vibe: 'pos' },
+  { text: '有些努力，現在看不到結果，不代表沒有意義。', vibe: 'pos' },
+  { text: '人生大多數的煩惱，都是自己嚇自己。', vibe: 'neg' },
+  { text: '選擇太多，往往比選擇太少更讓人痛苦。', vibe: 'neg' },
+  { text: '越期待，越容易失望——這不是悲觀，這是現實。', vibe: 'neg' },
+  { text: '有些關係，維持的代價比失去更高。', vibe: 'neg' },
+  { text: '努力不一定有回報，但不努力一定不會有。', vibe: 'neg' },
+  { text: '你無法讓所有人都喜歡你，就像並非所有人都值得你喜歡。', vibe: 'neg' },
+  { text: '時間會沖淡一切，包括你曾經以為的「永遠」。', vibe: 'neg' },
+];
+
+// ── State ────────────────────────────────────────────────────────
+let currentTab = 'all';
+let displayed = null; // currently displayed quote
+
+function loadCustom() {
+  try { return JSON.parse(localStorage.getItem('dq_custom') || '[]'); } catch { return []; }
+}
+function saveCustom(arr) {
+  localStorage.setItem('dq_custom', JSON.stringify(arr));
+}
+
+function allQuotes() {
+  return [...BUILTIN, ...loadCustom().map(t => ({ text: t, vibe: 'custom' }))];
+}
+
+// ── Today's Quote (deterministic by date) ────────────────────────
+function todayIndex() {
+  const d = new Date();
+  const key = d.getFullYear() * 10000 + (d.getMonth()+1) * 100 + d.getDate();
+  const pool = allQuotes();
+  return pool[key % pool.length];
+}
+
+function showQuote(q) {
+  displayed = q;
+  document.getElementById('todayText').style.animation = 'none';
+  requestAnimationFrame(() => {
+    document.getElementById('todayText').style.animation = 'fadeUp 0.45s ease';
+    document.getElementById('todayText').textContent = q.text;
+    const tag = document.getElementById('todayVibe');
+    if (q.vibe === 'pos') { tag.textContent = '正能量'; tag.className = 'vibe-tag vibe-pos'; }
+    else if (q.vibe === 'neg') { tag.textContent = '負能量'; tag.className = 'vibe-tag vibe-neg'; }
+    else { tag.textContent = '我的語錄'; tag.className = 'vibe-tag vibe-custom'; }
+  });
+}
+
+function drawRandom() {
+  const pool = allQuotes();
+  let q;
+  let tries = 0;
+  do {
+    q = pool[Math.floor(Math.random() * pool.length)];
+    tries++;
+  } while (q.text === (displayed && displayed.text) && pool.length > 1 && tries < 20);
+  showQuote(q);
+  toast('已為你抽一句 ✦');
+}
+
+function resetToday() {
+  showQuote(todayIndex());
+  toast('回到今日語錄');
+}
+
+// ── Add / Delete ─────────────────────────────────────────────────
+function addQuote() {
+  const input = document.getElementById('newQuoteInput');
+  const text = input.value.trim();
+  if (!text) { toast('請先輸入語錄內容'); return; }
+  const custom = loadCustom();
+  if (custom.includes(text)) { toast('這句已經在庫裡囉'); return; }
+  custom.push(text);
+  saveCustom(custom);
+  input.value = '';
+  renderList();
+  toast('已加入語錄庫 ✦');
+}
+
+function deleteQuote(text) {
+  let custom = loadCustom();
+  custom = custom.filter(t => t !== text);
+  saveCustom(custom);
+  renderList();
+  toast('已刪除');
+}
+
+// ── Render List ──────────────────────────────────────────────────
+function setTab(tab, el) {
+  currentTab = tab;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  renderList();
+}
+
+function renderList() {
+  const container = document.getElementById('quoteList');
+  let quotes = allQuotes();
+  if (currentTab === 'pos') quotes = quotes.filter(q => q.vibe === 'pos');
+  else if (currentTab === 'neg') quotes = quotes.filter(q => q.vibe === 'neg');
+  else if (currentTab === 'custom') quotes = quotes.filter(q => q.vibe === 'custom');
+
+  if (quotes.length === 0) {
+    container.innerHTML = '<p class="empty-state">這裡還沒有語錄</p>';
+    return;
+  }
+
+  container.innerHTML = quotes.map(q => {
+    const isCustom = q.vibe === 'custom';
+    const vibeLabel = q.vibe === 'pos' ? '正能量' : q.vibe === 'neg' ? '負能量' : '我的語錄';
+    const vibeClass = q.vibe === 'pos' ? 'vibe-pos' : q.vibe === 'neg' ? 'vibe-neg' : 'vibe-custom';
+    const deleteBtn = isCustom
+      ? `<button class="delete-btn" onclick="deleteQuote(${JSON.stringify(q.text)})" title="刪除">✕</button>`
+      : '';
+    return `
+      <div class="quote-item">
+        <div style="flex:1">
+          <p class="quote-item-text">${escHtml(q.text)}</p>
+          <span class="item-vibe vibe-tag ${vibeClass}">${vibeLabel}</span>
+        </div>
+        ${deleteBtn}
+      </div>`;
+  }).join('');
+}
+
+// ── Toast ─────────────────────────────────────────────────────────
+let toastTimer;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2000);
+}
+
+// ── Utils ─────────────────────────────────────────────────────────
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function formatDate() {
+  const d = new Date();
+  const days = ['日','一','二','三','四','五','六'];
+  return `${d.getMonth()+1}/${d.getDate()} 週${days[d.getDay()]}`;
+}
+
+// ── Init ──────────────────────────────────────────────────────────
+document.getElementById('dateChip').textContent = formatDate();
+showQuote(todayIndex());
+renderList();
+
+// Enter key shortcut in textarea (Cmd/Ctrl+Enter to add)
+document.getElementById('newQuoteInput').addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') addQuote();
+});
+</script>
+</body>
+</html>
